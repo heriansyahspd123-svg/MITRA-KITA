@@ -1,5 +1,6 @@
 import {
   handleArkasParse,
+  handleGenerateFieldExamples,
   handlePartnershipAnalysis,
 } from '../shared/aiBackend';
 
@@ -98,6 +99,20 @@ export default {
       if (!parsed.ok) return parsed.response;
 
       const result = await handlePartnershipAnalysis(
+        parsed.data,
+        resolveWorkerApiKey(env)
+      );
+      return jsonResponse(result.body, result.status);
+    }
+
+    if (pathname === '/api/ai/field-examples') {
+      if (request.method !== 'POST') {
+        return jsonResponse({ error: 'Method tidak diizinkan.' }, 405);
+      }
+      const parsed = await parseJsonBody(request);
+      if (!parsed.ok) return parsed.response;
+
+      const result = await handleGenerateFieldExamples(
         parsed.data,
         resolveWorkerApiKey(env)
       );

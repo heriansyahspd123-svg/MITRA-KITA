@@ -1198,3 +1198,196 @@ ${singleSchoolRule}
     };
   }
 }
+
+export interface FieldExamplesRequestBody {
+  fieldLabel?: string;
+  context?: string;
+  existingExamples?: string[];
+  count?: number;
+}
+
+const FIELD_EXAMPLES_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    examples: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          label: {
+            type: Type.STRING,
+            description:
+              'Label singkat kategori contoh (1-2 kata, opsional; kosongkan jika tidak perlu).',
+          },
+          value: {
+            type: Type.STRING,
+            description: 'Teks contoh pengisian formulir siap pakai dalam Bahasa Indonesia.',
+          },
+        },
+        required: ['value'],
+      },
+    },
+  },
+  required: ['examples'],
+};
+
+export async function handleGenerateFieldExamples(
+  body: unknown,
+  apiKey: string | undefined
+): Promise<ApiHandlerResult> {
+  try {
+    if (!body || typeof body !== 'object') {
+      return {
+        status: 400,
+        body: { error: 'Data permintaan contoh AI tidak valid.' },
+      };
+    }
+
+    const reqBody = body as FieldExamplesRequestBody;
+    const fieldLabel = clampString(reqBody.fieldLabel, 120);
+    const context = clampString(reqBody.context, 400);
+    const rawCount = Number(reqBody.count);
+    const count = Number.isFinite(rawCount)
+      ? Math.max(1, Math.min(8, Math.round(rawCount)))
+      : 5;
+
+    const existingList = Array.isArray(reqBody.existingExamples)
+      ? reqBody.existingExamples
+          .filter((item): item is string => typeof item === 'string')
+          .map((item) => clampString(item, 240))
+          .filter(Boolean)
+          .slice(0, 40)
+      : [];
+
+    if (!fieldLabel && existingList.length === 0) {
+      return {
+        status: 400,
+        body: {
+          error:
+            'Informasi kolom atau contoh referensi diperlukan untuk membuat contoh AI.',
+        },
+      };
+    }
+
+    const existingBlock =
+      existingList.length > 0
+        ? existingList.map((ex, i) => `${i + 1}. ${ex}`).join('\n')
+        : '(Belum ada contoh sebelumnya)';
+
+    const prompt = `Anda adalah asisten pengisian formulir untuk aplikasi MITRA KITA (Sistem Pengelolaan Kemitraan Sekolah di Indonesia untuk Pengawas Sekolah & Satuan Pendidikan).
+
+TUGAS:
+Buat tepat ${count} contoh isian BARU yang realistis, beragam, dan siap pakai untuk satu kolom formulir berikut.
+
+INFORMASI KOLOM:
+- Nama Kolom: ${fieldLabel || 'Ikuti pola/jenis contoh referensi di bawah'}
+${context ? `- Konteks Formulir Saat Ini: ${context}` : ''}
+
+CONTOH YANG SUDAH PERNAH DITAMPILKAN (DILARANG MENGULANG / MENIRU PERSIS):
+${existingBlock}
+
+ATURAN WAJIB:
+1. Ikuti persis format, panjang teks, dan gaya penulisan contoh referensi (misal: jika contoh referensi berupa angka murni seperti "3500000" atau "125", berikan angka murni serupa; jika berupa nomor telepon, berikan nomor telepon fiktif Indonesia yang wajar; jika berupa kalimat deskripsi, berikan kalimat profesional Bahasa Indonesia yang setara panjangnya; jika berupa nama sekolah/mitra/orang, berikan nama realistis khas Indonesia yang bervariasi daerahnya).
+2. SEMUA ${count} contoh harus UNIK, BERBEDA satu sama lain, dan TIDAK mengulang daftar contoh yang sudah ditampilkan.
+3. Gunakan Bahasa Indonesia formal yang natural dan relevan dengan ekosistem kemitraan sekolah (SD/SMP/SMA/SMK, Orang Tua, Komite, Puskesmas, UMKM, Dunia Usaha, Pemerintah Desa/Kelurahan, Perguruan Tinggi, Komunitas Pendidikan, Ormas).
+4. Isi properti "label" HANYA jika contoh referensi memiliki kategori spesifik yang membantu pengguna (maksimal 2 kata); jika tidak perlu, biarkan string kosong "".
+5. Kembalikan HANYA JSON valid sesuai schema.`;
+
+    const ai = getAiClient(apiKey);
+    let response;
+    try {
+      response = await callGeminiWithRetry(
+        () =>
+          ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema: FIELD_EXAMPLES_SCHEMA,
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+            },
+          }),
+        2
+      );
+    } catch (primaryError) {
+      if (!isTransientGeminiError(primaryError)) {
+        throw primaryError;
+      }
+      response = await callGeminiWithRetry(
+        () =>
+          ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema: FIELD_EXAMPLES_SCHEMA,
+            },
+          }),
+        1
+      );
+    }
+
+    const rawText = (response.text ?? '').trim();
+    if (!rawText) {
+      return {
+        status: 502,
+        body: {
+          error: 'AI tidak mengembalikan contoh baru. Silakan coba lagi.',
+        },
+      };
+    }
+
+    let parsed: { examples?: Array<{ label?: unknown; value?: unknown }> };
+    try {
+      parsed = JSON.parse(rawText) as {
+        examples?: Array<{ label?: unknown; value?: unknown }>;
+      };
+    } catch {
+      return {
+        status: 502,
+        body: {
+          error: 'Format contoh AI tidak valid. Silakan coba lagi.',
+        },
+      };
+    }
+
+    const seen = new Set(existingList.map((s) => s.trim().toLowerCase()));
+    const rawItems = Array.isArray(parsed.examples) ? parsed.examples : [];
+    const sanitized: Array<{ label?: string; value: string }> = [];
+
+    for (const item of rawItems) {
+      if (!item || typeof item !== 'object') continue;
+      const value = clampString(item.value, 500);
+      if (!value) continue;
+      const key = value.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = clampString(item.label, 32);
+      sanitized.push(label ? { label, value } : { value });
+      if (sanitized.length >= count) break;
+    }
+
+    if (sanitized.length === 0) {
+      return {
+        status: 502,
+        body: {
+          error: 'AI belum menemukan variasi baru. Silakan tekan tombol lagi.',
+        },
+      };
+    }
+
+    return {
+      status: 200,
+      body: { examples: sanitized },
+    };
+  } catch (error) {
+    const mapped = mapGeminiError(error, 'membuat contoh AI baru');
+    return {
+      status: mapped.status,
+      body: { error: mapped.message },
+    };
+  }
+}
+

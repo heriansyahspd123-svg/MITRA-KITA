@@ -878,6 +878,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             />
             <FieldExampleHint
               examples={PARTNER_FIELD_EXAMPLES.namaSekolah}
+              fieldLabel="Nama Sekolah"
+              context="Form Data Mitra Sekolah (SD/SMP/SMA/SMK di Indonesia)"
               onApply={(val) => setForm({ ...form, namaSekolah: val })}
             />
             {formErrors.namaSekolah && (
@@ -903,6 +905,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
               <FieldExampleHint
                 examples={[getNextPartnerId(), 'MTR-001']}
                 disabled={Boolean(editingPartner)}
+                allowAiMore={false}
                 onApply={(val) => setForm({ ...form, id: val })}
               />
               {formErrors.id && (
@@ -942,6 +945,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             />
             <FieldExampleHint
               examples={PARTNER_FIELD_EXAMPLES.nama}
+              fieldLabel="Nama Mitra / Lembaga"
+              context={`Kategori Mitra terpilih: ${form.kategori}${form.namaSekolah ? ` · Sekolah: ${form.namaSekolah}` : ''}`}
               onApply={(val) => setForm({ ...form, nama: val })}
             />
             {formErrors.nama && (
@@ -965,6 +970,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
               />
               <FieldExampleHint
                 examples={PARTNER_FIELD_EXAMPLES.penanggungJawab}
+                fieldLabel="Nama Penanggung Jawab Mitra"
+                context={`Kategori Mitra: ${form.kategori}${form.nama ? ` · Lembaga: ${form.nama}` : ''}`}
                 onApply={(val) => setForm({ ...form, penanggungJawab: val })}
               />
               {formErrors.penanggungJawab && (
@@ -986,6 +993,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
               />
               <FieldExampleHint
                 examples={PARTNER_FIELD_EXAMPLES.telepon}
+                fieldLabel="Nomor Telepon Kontak Indonesia"
+                context="Format nomor HP atau telepon kantor Indonesia"
                 onApply={(val) => setForm({ ...form, telepon: val })}
               />
               {formErrors.telepon && (
@@ -1008,6 +1017,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
               />
               <FieldExampleHint
                 examples={PARTNER_FIELD_EXAMPLES.alamat}
+                fieldLabel="Alamat Lengkap Mitra / Lembaga"
+                context={`Kategori Mitra: ${form.kategori}${form.nama ? ` · Lembaga: ${form.nama}` : ''}`}
                 onApply={(val) => setForm({ ...form, alamat: val })}
               />
               {formErrors.alamat && (
@@ -1049,6 +1060,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             />
             <FieldExampleHint
               examples={PARTNER_FIELD_EXAMPLES.jenisKontribusi}
+              fieldLabel="Jenis Kontribusi Mitra untuk Sekolah"
+              context={`Kategori Mitra: ${form.kategori}${form.nama ? ` · Mitra: ${form.nama}` : ''}${form.namaSekolah ? ` · Sekolah: ${form.namaSekolah}` : ''}`}
               onApply={(val) => setForm({ ...form, jenisKontribusi: val })}
             />
             {formErrors.jenisKontribusi && (
@@ -1073,6 +1086,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             />
             <FieldExampleHint
               examples={PARTNER_FIELD_EXAMPLES.potensiKerjaSama}
+              fieldLabel="Potensi Kerja Sama Lanjutan"
+              context={`Kategori Mitra: ${form.kategori}${form.nama ? ` · Mitra: ${form.nama}` : ''}`}
               onApply={(val) => setForm({ ...form, potensiKerjaSama: val })}
             />
           </div>
@@ -1090,6 +1105,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             />
             <FieldExampleHint
               examples={PARTNER_FIELD_EXAMPLES.catatan}
+              fieldLabel="Catatan Tambahan Kemitraan"
+              context={`Kategori Mitra: ${form.kategori}${form.nama ? ` · Mitra: ${form.nama}` : ''}`}
               onApply={(val) => setForm({ ...form, catatan: val })}
             />
           </div>

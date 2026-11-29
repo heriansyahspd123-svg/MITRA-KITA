@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   handleArkasParse,
+  handleGenerateFieldExamples,
   handlePartnershipAnalysis,
 } from './shared/aiBackend.ts';
 
@@ -38,6 +39,14 @@ async function startServer() {
       res.status(result.status).json(result.body);
     }
   );
+
+  app.post('/api/ai/field-examples', async (req: Request, res: Response) => {
+    const result = await handleGenerateFieldExamples(
+      req.body,
+      process.env.GEMINI_API_KEY
+    );
+    res.status(result.status).json(result.body);
+  });
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
