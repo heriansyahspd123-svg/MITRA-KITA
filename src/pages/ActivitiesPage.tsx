@@ -559,6 +559,7 @@ export const ActivitiesPage: React.FC<ActivitiesPageProps> = ({
         title={editingActivity ? 'Edit Kegiatan' : 'Catat Kegiatan Baru'}
         subtitle="Hubungkan kegiatan ke program kemitraan dan catat realisasi pelaksanaannya."
         maxWidthClass="max-w-3xl"
+        preventAccidentalClose
         onClose={() => setFormOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -562,6 +562,7 @@ export const EvidencePage: React.FC = () => {
             : 'Unggah Bukti & Dokumentasi Baru'
         }
         subtitle="Hubungkan foto kegiatan atau dokumen kerja sama dengan program dan kegiatan terkait."
+        preventAccidentalClose
         onClose={() => setFormOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">

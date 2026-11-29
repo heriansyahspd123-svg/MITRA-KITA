@@ -1485,6 +1485,7 @@ export const ReportsPage: React.FC = () => {
         title="Input Nama & NIP Penanda Tangan Laporan"
         subtitle="Isi nama lengkap beserta gelar dan NIP Pengawas Sekolah serta Kepala Sekolah. Data disimpan otomatis dan langsung tampil pada dokumen PDF, Word, dan Print."
         maxWidthClass="max-w-2xl"
+        preventAccidentalClose
         onClose={() => setSignerModalOpen(false)}
       >
         <form onSubmit={handleSaveSigners} className="space-y-5">
@@ -1648,6 +1649,7 @@ export const ReportsPage: React.FC = () => {
         title="Edit Kop & Metadata Laporan"
         subtitle={`Sesuaikan alamat sekolah, tahun ajaran, tanggal cetak, dan keterangan periode untuk "${activeSchoolTitle}".`}
         maxWidthClass="max-w-2xl"
+        preventAccidentalClose
         onClose={() => setHeaderModalOpen(false)}
       >
         <form onSubmit={handleSaveHeaderMeta} className="space-y-5">

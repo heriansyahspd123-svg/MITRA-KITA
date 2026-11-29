@@ -1235,6 +1235,7 @@ export const MonitoringPage: React.FC = () => {
             : undefined
         }
         maxWidthClass="max-w-2xl"
+        preventAccidentalClose
         onClose={() => {
           setEditingNote(null);
           setEditNoteError('');

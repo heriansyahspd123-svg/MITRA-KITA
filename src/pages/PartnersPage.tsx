@@ -6,6 +6,7 @@ import {
   Link2,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -89,6 +90,82 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
     onClearNavIntent?.();
   }, [navIntent, onClearNavIntent]);
 
+  const PARTNER_DRAFT_STORAGE_KEY = 'mitra_kita_partner_draft_v1';
+
+  interface PartnerFormDraft {
+    form: PartnerFormState;
+    linkedProgramIds: string[];
+  }
+
+  const readSavedDraft = (): PartnerFormDraft | null => {
+    try {
+      const raw = window.localStorage.getItem(PARTNER_DRAFT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<PartnerFormDraft>;
+      if (!parsed || !parsed.form || typeof parsed.form !== 'object') {
+        return null;
+      }
+      return {
+        form: {
+          id: String(parsed.form.id ?? ''),
+          namaSekolah: String(parsed.form.namaSekolah ?? ''),
+          nama: String(parsed.form.nama ?? ''),
+          kategori: (parsed.form.kategori as PartnerCategory) || 'Orang Tua',
+          penanggungJawab: String(parsed.form.penanggungJawab ?? ''),
+          telepon: String(parsed.form.telepon ?? ''),
+          alamat: String(parsed.form.alamat ?? ''),
+          jenisKontribusi: String(parsed.form.jenisKontribusi ?? ''),
+          potensiKerjaSama: String(parsed.form.potensiKerjaSama ?? ''),
+          status: (parsed.form.status as PartnerStatus) || 'Aktif',
+          catatan: String(parsed.form.catatan ?? ''),
+        },
+        linkedProgramIds: Array.isArray(parsed.linkedProgramIds)
+          ? parsed.linkedProgramIds.map(String)
+          : [],
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  const hasMeaningfulDraftContent = (
+    draftForm: PartnerFormState,
+    draftLinkedIds: string[]
+  ): boolean => {
+    const defaultSchool =
+      dataset.schoolProfile.namaSekolah !== 'Nama Sekolah Binaan'
+        ? dataset.schoolProfile.namaSekolah
+        : '';
+    return Boolean(
+      draftForm.nama.trim() ||
+        draftForm.penanggungJawab.trim() ||
+        draftForm.telepon.trim() ||
+        draftForm.alamat.trim() ||
+        draftForm.jenisKontribusi.trim() ||
+        draftForm.potensiKerjaSama.trim() ||
+        draftForm.catatan.trim() ||
+        draftLinkedIds.length > 0 ||
+        (draftForm.namaSekolah.trim() &&
+          draftForm.namaSekolah.trim() !== defaultSchool.trim())
+    );
+  };
+
+  const clearSavedDraft = () => {
+    try {
+      window.localStorage.removeItem(PARTNER_DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setHasSavedDraft(false);
+    setRestoredFromDraft(false);
+  };
+
+  const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(() => {
+    const saved = readSavedDraft();
+    return Boolean(saved);
+  });
+  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
+
   const [form, setForm] = useState<PartnerFormState>({
     id: '',
     namaSekolah: '',
@@ -103,6 +180,29 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
     catatan: '',
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Auto-save "Tambah Mitra Baru" draft so accidental modal close or reload never loses typed data
+  useEffect(() => {
+    if (!formModalOpen || editingPartner) return;
+    if (hasMeaningfulDraftContent(form, linkedProgramIds)) {
+      try {
+        window.localStorage.setItem(
+          PARTNER_DRAFT_STORAGE_KEY,
+          JSON.stringify({ form, linkedProgramIds })
+        );
+        setHasSavedDraft(true);
+      } catch {
+        // ignore storage quota errors
+      }
+    } else {
+      try {
+        window.localStorage.removeItem(PARTNER_DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setHasSavedDraft(false);
+    }
+  }, [form, linkedProgramIds, formModalOpen, editingPartner]);
 
   const filteredPartners = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -123,31 +223,57 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
     });
   }, [dataset.partners, search, categoryFilter, statusFilter]);
 
+  const createEmptyPartnerForm = (): PartnerFormState => ({
+    id: getNextPartnerId(),
+    namaSekolah:
+      dataset.schoolProfile.namaSekolah !== 'Nama Sekolah Binaan'
+        ? dataset.schoolProfile.namaSekolah
+        : '',
+    nama: '',
+    kategori: 'Orang Tua',
+    penanggungJawab: '',
+    telepon: '',
+    alamat: '',
+    jenisKontribusi: '',
+    potensiKerjaSama: '',
+    status: 'Aktif',
+    catatan: '',
+  });
+
   const openCreateModal = () => {
     setEditingPartner(null);
     setFormErrors({});
-    setLinkedProgramIds([]);
-    setForm({
-      id: getNextPartnerId(),
-      namaSekolah:
-        dataset.schoolProfile.namaSekolah !== 'Nama Sekolah Binaan'
-          ? dataset.schoolProfile.namaSekolah
-          : '',
-      nama: '',
-      kategori: 'Orang Tua',
-      penanggungJawab: '',
-      telepon: '',
-      alamat: '',
-      jenisKontribusi: '',
-      potensiKerjaSama: '',
-      status: 'Aktif',
-      catatan: '',
-    });
+    const saved = readSavedDraft();
+    if (saved && hasMeaningfulDraftContent(saved.form, saved.linkedProgramIds)) {
+      const idConflict =
+        !saved.form.id.trim() ||
+        dataset.partners.some(
+          (p) => p.id.toLowerCase() === saved.form.id.trim().toLowerCase()
+        );
+      setForm({
+        ...saved.form,
+        id: idConflict ? getNextPartnerId() : saved.form.id,
+      });
+      setLinkedProgramIds(saved.linkedProgramIds);
+      setRestoredFromDraft(true);
+    } else {
+      setLinkedProgramIds([]);
+      setForm(createEmptyPartnerForm());
+      setRestoredFromDraft(false);
+    }
     setFormModalOpen(true);
+  };
+
+  const resetCreateDraft = () => {
+    clearSavedDraft();
+    setFormErrors({});
+    setLinkedProgramIds([]);
+    setForm(createEmptyPartnerForm());
   };
 
   const openEditModal = (partner: Partner) => {
     setEditingPartner(partner);
+    setRestoredFromDraft(false);
     setFormErrors({});
     setLinkedProgramIds(
       dataset.programs
@@ -268,6 +394,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
         if (linkedProgramIds.length > 0) {
           syncPartnerProgramLinks(newPartnerId, linkedProgramIds);
         }
+        clearSavedDraft();
         setFormModalOpen(false);
       }
     }
@@ -330,7 +457,9 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0F3F22] whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
-            <span>Tambah Mitra</span>
+            <span>
+              {hasSavedDraft ? 'Lanjutkan Draf Mitra' : 'Tambah Mitra'}
+            </span>
           </button>
         )}
       </div>
@@ -710,9 +839,29 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
         open={formModalOpen}
         title={editingPartner ? 'Edit Data Mitra' : 'Tambah Data Mitra Baru'}
         subtitle="Lengkapi informasi mitra sekolah secara jelas dan terstruktur."
+        maxWidthClass="max-w-3xl"
+        preventAccidentalClose
         onClose={() => setFormModalOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {!editingPartner && (restoredFromDraft || hasSavedDraft) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#14532D]/25 bg-[#F0FDF4] px-3.5 py-2.5 text-xs text-[#14532D]">
+              <span>
+                {restoredFromDraft
+                  ? 'Draf terakhir dipulihkan otomatis — isian Anda tetap aman meski jendela tertutup.'
+                  : 'Draf tersimpan otomatis selama Anda mengisi formulir.'}
+              </span>
+              <button
+                type="button"
+                onClick={resetCreateDraft}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#14532D]/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14532D] hover:bg-[#DCFCE7] whitespace-nowrap"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Kosongkan Form</span>
+              </button>
+            </div>
+          )}
+
           <FormFillExampleBar onFillAll={fillPartnerExample} />
 
           <div>

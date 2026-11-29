@@ -962,6 +962,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
         }
         subtitle="Isi rencana program kemitraan lengkap beserta area PM dan mitra yang terlibat."
         maxWidthClass="max-w-3xl"
+        preventAccidentalClose
         onClose={() => setFormOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
