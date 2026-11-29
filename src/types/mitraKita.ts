@@ -16,6 +16,7 @@ export type NavPageId =
   | 'mitra'
   | 'program'
   | 'kegiatan'
+  | 'dokumen'
   | 'dokumentasi'
   | 'monitoring'
   | 'analisis-ai'

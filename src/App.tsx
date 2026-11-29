@@ -8,6 +8,7 @@ import { MitraKitaProvider, useMitraKita } from './context/MitraKitaContext';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { AiAnalysisPage } from './pages/AiAnalysisPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DocumentsPage } from './pages/DocumentsPage';
 import { EvidencePage } from './pages/EvidencePage';
 import { LoginPage } from './pages/LoginPage';
 import { MonitoringPage } from './pages/MonitoringPage';
@@ -198,6 +199,8 @@ function MitraKitaAppShell() {
         return (
           <ActivitiesPage onOpenArkasImport={() => setArkasModalOpen(true)} />
         );
+      case 'dokumen':
+        return <DocumentsPage />;
       case 'dokumentasi':
         return <EvidencePage />;
       case 'monitoring':
