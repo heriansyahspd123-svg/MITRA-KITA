@@ -125,6 +125,16 @@ service cloud.firestore {
       ];
     }
 
+    function isValidPmArea(area) {
+      return isBoundedString(area, 1, 60)
+        && area in [
+          'Praktik Pedagogis',
+          'Lingkungan Belajar',
+          'Pemanfaatan Digital',
+          'Kemitraan Pembelajaran'
+        ];
+    }
+
     function isValidPartner(data, partnerDocId) {
       return isVerifiedUser()
         && data.keys().hasAll([
@@ -183,13 +193,7 @@ service cloud.firestore {
         && isBoundedString(data.namaProgram, 1, 200)
         && isBoundedString(data.latarBelakang, 0, 2000)
         && isBoundedString(data.tujuan, 0, 2000)
-        && isBoundedString(data.areaPm, 1, 60)
-        && data.areaPm in [
-          'Praktik Pedagogis',
-          'Lingkungan Belajar',
-          'Pemanfaatan Digital',
-          'Kemitraan Pembelajaran'
-        ]
+        && isValidPmArea(data.areaPm)
         && isValidPartnerIdList(data.partnerIds)
         && isBoundedString(data.sasaran, 0, 400)
         && isBoundedString(data.bentukKontribusi, 0, 1000)

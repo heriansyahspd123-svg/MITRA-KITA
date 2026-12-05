@@ -2353,29 +2353,45 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
             : skorDampakMurid >= 3
               ? 'INSIDENTAL'
               : 'ADMINISTRATIF';
-      const normalizedProgramId = data.programId?.trim()
-        ? sanitizeId(data.programId, 'prg')
-        : '';
+      const validAreas: PmLeadershipArea[] = [
+        'Praktik Pedagogis',
+        'Lingkungan Belajar',
+        'Pemanfaatan Digital',
+        'Kemitraan Pembelajaran',
+      ];
+      const safeAreaPm: PmLeadershipArea = validAreas.includes(data.areaPm)
+        ? data.areaPm
+        : 'Kemitraan Pembelajaran';
+      const rawProgramId = (data.programId || '').trim();
+      const normalizedProgramId =
+        rawProgramId &&
+        rawProgramId.length <= 128 &&
+        ID_REGEX.test(rawProgramId) &&
+        dataset.programs.some((p) => p.id === rawProgramId)
+          ? rawProgramId
+          : '';
+      const todayIso = new Date().toISOString().slice(0, 10);
 
       void (async () => {
         try {
           await setDoc(doc(db, 'thinkingMatrices', id), {
             ownerUid: uid,
             id,
-            namaSekolah: clampStr(data.namaSekolah, 200),
+            namaSekolah: clampStr(data.namaSekolah, 200) || 'Sekolah Binaan',
             programId: normalizedProgramId,
-            judulMatriks: clampStr(data.judulMatriks, 220),
-            areaPm: data.areaPm,
-            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000),
-            asetMitra: clampStr(data.asetMitra, 2000),
-            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000),
+            judulMatriks:
+              clampStr(data.judulMatriks, 220) || 'Matriks Kemitraan Nyata',
+            areaPm: safeAreaPm,
+            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000) || '-',
+            asetMitra: clampStr(data.asetMitra, 2000) || '-',
+            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000) || '-',
             buktiDampak: clampStr(data.buktiDampak, 2000),
             keberlanjutanRkas: clampStr(data.keberlanjutanRkas, 2000),
             skorKeterlibatan,
             skorDampakMurid,
             kuadran,
             tindakLanjutPengawas: clampStr(data.tindakLanjutPengawas, 2000),
-            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30),
+            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30) || todayIso,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -2395,7 +2411,7 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
       })();
       return true;
     },
-    [firebaseUser, notify, reportFirestoreFailure]
+    [dataset.programs, firebaseUser, notify, reportFirestoreFailure]
   );
 
   const updateThinkingMatrix = useCallback(
@@ -2421,27 +2437,43 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
             : skorDampakMurid >= 3
               ? 'INSIDENTAL'
               : 'ADMINISTRATIF';
-      const normalizedProgramId = data.programId?.trim()
-        ? sanitizeId(data.programId, 'prg')
-        : '';
+      const validAreas: PmLeadershipArea[] = [
+        'Praktik Pedagogis',
+        'Lingkungan Belajar',
+        'Pemanfaatan Digital',
+        'Kemitraan Pembelajaran',
+      ];
+      const safeAreaPm: PmLeadershipArea = validAreas.includes(data.areaPm)
+        ? data.areaPm
+        : 'Kemitraan Pembelajaran';
+      const rawProgramId = (data.programId || '').trim();
+      const normalizedProgramId =
+        rawProgramId &&
+        rawProgramId.length <= 128 &&
+        ID_REGEX.test(rawProgramId) &&
+        dataset.programs.some((p) => p.id === rawProgramId)
+          ? rawProgramId
+          : '';
+      const todayIso = new Date().toISOString().slice(0, 10);
 
       void (async () => {
         try {
           await updateDoc(doc(db, 'thinkingMatrices', id), {
-            namaSekolah: clampStr(data.namaSekolah, 200),
+            namaSekolah: clampStr(data.namaSekolah, 200) || 'Sekolah Binaan',
             programId: normalizedProgramId,
-            judulMatriks: clampStr(data.judulMatriks, 220),
-            areaPm: data.areaPm,
-            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000),
-            asetMitra: clampStr(data.asetMitra, 2000),
-            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000),
+            judulMatriks:
+              clampStr(data.judulMatriks, 220) || 'Matriks Kemitraan Nyata',
+            areaPm: safeAreaPm,
+            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000) || '-',
+            asetMitra: clampStr(data.asetMitra, 2000) || '-',
+            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000) || '-',
             buktiDampak: clampStr(data.buktiDampak, 2000),
             keberlanjutanRkas: clampStr(data.keberlanjutanRkas, 2000),
             skorKeterlibatan,
             skorDampakMurid,
             kuadran,
             tindakLanjutPengawas: clampStr(data.tindakLanjutPengawas, 2000),
-            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30),
+            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30) || todayIso,
             updatedAt: serverTimestamp(),
           });
           notify(
@@ -2460,7 +2492,7 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
       })();
       return true;
     },
-    [firebaseUser, notify, reportFirestoreFailure]
+    [dataset.programs, firebaseUser, notify, reportFirestoreFailure]
   );
 
   const deleteThinkingMatrix = useCallback(
