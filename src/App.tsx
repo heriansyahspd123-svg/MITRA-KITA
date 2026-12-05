@@ -16,6 +16,7 @@ import { PartnersPage } from './pages/PartnersPage';
 import { ProgramsPage } from './pages/ProgramsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ThinkingMatrixPage } from './pages/ThinkingMatrixPage';
 import { NavPageId, Partner } from './types/mitraKita';
 
 export type ProgramNavIntent =
@@ -205,6 +206,8 @@ function MitraKitaAppShell() {
         return <EvidencePage />;
       case 'monitoring':
         return <MonitoringPage />;
+      case 'matriks':
+        return <ThinkingMatrixPage />;
       case 'analisis-ai':
         return <AiAnalysisPage onNavigate={setActivePage} />;
       case 'laporan':

@@ -1391,3 +1391,269 @@ ATURAN WAJIB:
   }
 }
 
+export interface EcosystemInnovationRequestBody {
+  schoolScope?: string;
+  missingCategories?: string[];
+  uncoveredPmAreas?: string[];
+  operationalGaps?: string[];
+  existingPrograms?: string[];
+  existingPartners?: string[];
+  focusTopic?: string;
+}
+
+const ECOSYSTEM_INNOVATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    ringkasanStrategis: {
+      type: Type.STRING,
+      description:
+        'Ringkasan 2-3 kalimat mengenai arah pengembangan inovasi kemitraan kekinian berdasarkan celah ekosistem sekolah.',
+    },
+    blueprints: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          judulInovasi: {
+            type: Type.STRING,
+            description: 'Nama program inovasi kemitraan yang modern, ringkas, dan menarik.',
+          },
+          celahYangDijawab: {
+            type: Type.STRING,
+            description: 'Celah ekosistem spesifik dari data sekolah yang diselesaikan inovasi ini.',
+          },
+          areaPm: {
+            type: Type.STRING,
+            description:
+              'Salah satu dari: Praktik Pedagogis, Lingkungan Belajar, Pemanfaatan Digital, atau Kemitraan Pembelajaran.',
+          },
+          kategoriMitraSasaran: {
+            type: Type.STRING,
+            description: 'Kategori mitra strategis utama yang direkomendasikan untuk digandeng.',
+          },
+          kebutuhanNyata: {
+            type: Type.STRING,
+            description: 'Masalah nyata pembelajaran murid / sekolah yang menjadi dasar inovasi.',
+          },
+          asetMitra: {
+            type: Type.STRING,
+            description: 'Aset, keahlian, teknologi, atau fasilitas konkret dari mitra sasaran.',
+          },
+          konsepInovasiKekinian: {
+            type: Type.STRING,
+            description:
+              'Model kebaruan kekinian (misal pembelajaran berbasis projek nyata, literasi digital keluarga, micro-internship UMKM, lab sains/kesehatan lokal, portofolio digital).',
+          },
+          aksiPembelajaran: {
+            type: Type.STRING,
+            description: 'Aksi nyata yang dialami guru dan murid bersama mitra di kelas atau lapangan.',
+          },
+          indikatorDampakNyata: {
+            type: Type.STRING,
+            description: 'Bukti dampak terukur (sebelum vs sesudah) pada kompetensi, karya, atau karakter murid.',
+          },
+          strategiRkas: {
+            type: Type.STRING,
+            description: 'Cara mengunci keberlanjutan di RKT, RKAS, dan MoU/PKS sekolah.',
+          },
+          langkahCepat30Hari: {
+            type: Type.STRING,
+            description: 'Satu langkah konkret yang bisa dieksekusi sekolah dan Pengawas dalam 30 hari pertama.',
+          },
+        },
+        required: [
+          'judulInovasi',
+          'celahYangDijawab',
+          'areaPm',
+          'kategoriMitraSasaran',
+          'kebutuhanNyata',
+          'asetMitra',
+          'konsepInovasiKekinian',
+          'aksiPembelajaran',
+          'indikatorDampakNyata',
+          'strategiRkas',
+          'langkahCepat30Hari',
+        ],
+      },
+    },
+  },
+  required: ['ringkasanStrategis', 'blueprints'],
+};
+
+function sanitizeStringArray(raw: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => clampString(v, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+export async function handleGenerateEcosystemInnovations(
+  body: unknown,
+  apiKey: string | undefined
+): Promise<ApiHandlerResult> {
+  try {
+    if (!body || typeof body !== 'object') {
+      return {
+        status: 400,
+        body: { error: 'Data permintaan inovasi ekosistem tidak valid.' },
+      };
+    }
+
+    const reqBody = body as EcosystemInnovationRequestBody;
+    const schoolScope = clampString(reqBody.schoolScope, 200, 'Semua Sekolah Binaan');
+    const focusTopic = clampString(reqBody.focusTopic, 280);
+    const missingCategories = sanitizeStringArray(reqBody.missingCategories, 12, 80);
+    const uncoveredPmAreas = sanitizeStringArray(reqBody.uncoveredPmAreas, 6, 80);
+    const operationalGaps = sanitizeStringArray(reqBody.operationalGaps, 10, 220);
+    const existingPrograms = sanitizeStringArray(reqBody.existingPrograms, 20, 140);
+    const existingPartners = sanitizeStringArray(reqBody.existingPartners, 20, 140);
+
+    const prompt = `Anda adalah konsultan inovasi pendidikan dan pembina Pengawas Sekolah Indonesia pada sistem MITRA KITA (Ekosistem Pembelajaran Mendalam).
+
+TUGAS:
+Berdasarkan DETEKSI CELAH EKOSISTEM KEMITRAAN aktual di bawah ini, rancang 4 (empat) Blueprint Inovasi Kemitraan Kekinian yang REALISTIS, KONTEKSTUAL untuk sekolah Indonesia, dan berdampak langsung pada pengalaman belajar murid (bukan seremonial).
+
+CAKUPAN SEKOLAH: ${schoolScope}
+${focusTopic ? `FOKUS INOVASI TAMBAHAN DARI PENGAWAS: ${focusTopic}` : ''}
+
+CELAH KATEGORI MITRA YANG BELUM TERISI:
+${missingCategories.length > 0 ? missingCategories.map((c) => `- ${c}`).join('\n') : '- Semua kategori sudah mulai terisi, fokuskan pada pendalaman dampak & inovasi lanjutan.'}
+
+AREA PEMBELAJARAN MENDALAM YANG MASIH LEMAH / BELUM ADA KEMITRAAN TRANSFORMATIF:
+${uncoveredPmAreas.length > 0 ? uncoveredPmAreas.map((a) => `- ${a}`).join('\n') : '- Keempat Area PM sudah terwakili, arahkan ke penguatan sinergi lintas area.'}
+
+CELAH EKSEKUSI & DAMPAK YANG TERDETEKSI:
+${operationalGaps.length > 0 ? operationalGaps.map((g) => `- ${g}`).join('\n') : '- Tidak ada celah administratif mendesak; dorong inovasi pembelajaran berbasis projek dan digital.'}
+
+MITRA & PROGRAM YANG SUDAH ADA (JANGAN DUPLIKASI PERSIS):
+- Mitra eksisting: ${existingPartners.length > 0 ? existingPartners.join(', ') : 'Belum ada data mitra'}
+- Program eksisting: ${existingPrograms.length > 0 ? existingPrograms.join(', ') : 'Belum ada data program'}
+
+ATURAN KETAT:
+1. Setiap blueprint WAJIB menjawab celah spesifik di atas dan menghadirkan kebaruan kekinian yang masuk akal diterapkan sekolah dasar/menengah di Indonesia (misalnya: pemanfaatan digital ramah anak, micro-internship/projek UMKM lokal, kolaborasi kampus/komunitas STEM & literasi, audit lingkungan/gizi berbasis data murid, portofolio digital panen karya).
+2. Field "areaPm" HARUS persis salah satu dari: "Praktik Pedagogis", "Lingkungan Belajar", "Pemanfaatan Digital", "Kemitraan Pembelajaran".
+3. Gunakan Bahasa Indonesia formal, lugas, inspiratif, dan siap dijadikan bahan pembinaan Pengawas Sekolah, RKT/RKAS, atau usulan inovasi satuan pendidikan.
+4. Keluarkan HANYA JSON valid sesuai schema.`;
+
+    const ai = getAiClient(apiKey);
+    let response;
+    try {
+      response = await callGeminiWithRetry(
+        () =>
+          ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema: ECOSYSTEM_INNOVATION_SCHEMA,
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+            },
+          }),
+        2
+      );
+    } catch (primaryError) {
+      if (!isTransientGeminiError(primaryError)) {
+        throw primaryError;
+      }
+      response = await callGeminiWithRetry(
+        () =>
+          ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema: ECOSYSTEM_INNOVATION_SCHEMA,
+            },
+          }),
+        1
+      );
+    }
+
+    const rawText = (response.text ?? '').trim();
+    if (!rawText) {
+      return {
+        status: 502,
+        body: {
+          error: 'AI tidak mengembalikan blueprint inovasi. Silakan coba lagi.',
+        },
+      };
+    }
+
+    let parsed: {
+      ringkasanStrategis?: unknown;
+      blueprints?: Array<Record<string, unknown>>;
+    };
+    try {
+      parsed = JSON.parse(rawText) as {
+        ringkasanStrategis?: unknown;
+        blueprints?: Array<Record<string, unknown>>;
+      };
+    } catch {
+      return {
+        status: 502,
+        body: {
+          error: 'Format hasil blueprint inovasi AI tidak valid. Silakan coba lagi.',
+        },
+      };
+    }
+
+    const rawBlueprints = Array.isArray(parsed.blueprints) ? parsed.blueprints : [];
+    const blueprints = rawBlueprints
+      .slice(0, 6)
+      .map((bp, idx) => {
+        const rawArea = clampString(bp.areaPm, 60);
+        const areaPm = VALID_PM_AREAS.has(rawArea)
+          ? rawArea
+          : 'Kemitraan Pembelajaran';
+        return {
+          id: `ai-inov-${Date.now()}-${idx}`,
+          judulInovasi: clampString(bp.judulInovasi, 160),
+          celahYangDijawab: clampString(bp.celahYangDijawab, 260),
+          areaPm,
+          kategoriMitraSasaran: clampString(bp.kategoriMitraSasaran, 100),
+          kebutuhanNyata: clampString(bp.kebutuhanNyata, 600),
+          asetMitra: clampString(bp.asetMitra, 600),
+          konsepInovasiKekinian: clampString(bp.konsepInovasiKekinian, 600),
+          aksiPembelajaran: clampString(bp.aksiPembelajaran, 600),
+          indikatorDampakNyata: clampString(bp.indikatorDampakNyata, 600),
+          strategiRkas: clampString(bp.strategiRkas, 500),
+          langkahCepat30Hari: clampString(bp.langkahCepat30Hari, 400),
+          source: 'AI' as const,
+        };
+      })
+      .filter((bp) => Boolean(bp.judulInovasi));
+
+    if (blueprints.length === 0) {
+      return {
+        status: 502,
+        body: {
+          error: 'AI belum menghasilkan ide inovasi. Silakan tekan tombol lagi.',
+        },
+      };
+    }
+
+    return {
+      status: 200,
+      body: {
+        ringkasanStrategis: clampString(
+          parsed.ringkasanStrategis,
+          800,
+          `Blueprint inovasi kemitraan kekinian disusun khusus berdasarkan celah ekosistem ${schoolScope}.`
+        ),
+        blueprints,
+      },
+    };
+  } catch (error) {
+    const mapped = mapGeminiError(error, 'menyusun blueprint inovasi ekosistem');
+    return {
+      status: mapped.status,
+      body: { error: mapped.message },
+    };
+  }
+}
+
+

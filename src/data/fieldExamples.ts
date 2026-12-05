@@ -215,3 +215,43 @@ export const SETTINGS_FIELD_EXAMPLES = {
     'Jl. Ki Hajar Dewantara No. 45, Kec. Sukamaju',
   ],
 } as const;
+
+export const THINKING_MATRIX_FIELD_EXAMPLES = {
+  namaSekolah: SCHOOL_NAME_EXAMPLES,
+  judulMatriks: [
+    'Transformasi Pojok Literasi & Numerasi Berbasis Keluarga',
+    'Kemitraan Sekolah Sehat & Pembiasaan Gizi Seimbang',
+    'Projek Kewirausahaan Kearifan Lokal Bersama UMKM Sekitar',
+  ],
+  kebutuhanNyata: [
+    'Berdasarkan Rapor Pendidikan, capaian literasi teks informasi kelas IV–V masih perlu penguatan dan kebiasaan membaca mandiri di rumah belum konsisten.',
+    'Masih ditemukan kebiasaan jajan kurang higienis dan 24% siswa belum rutin sarapan sehat sehingga mengganggu fokus belajar di jam pertama.',
+    'Pembelajaran projek masih dominan teori di ruang kelas dan belum mengaitkan potensi ekonomi lokal desa sebagai sumber belajar nyata murid.',
+  ],
+  asetMitra: [
+    'Paguyuban Orang Tua & Komunitas Taman Baca Kecamatan yang memiliki koleksi buku cerita anak dan relawan pendongeng setiap Sabtu.',
+    'Tim Gizi & Promosi Kesehatan Puskesmas Kecamatan yang siap menjadi narasumber bulanan, melakukan skrining, serta membina kader dokter kecil.',
+    'Sentra UMKM Pangan & Kerajinan Lokal berjarak 500 meter dari sekolah yang bersedia membuka kunjungan belajar dan menjadi mentor praktik murid.',
+  ],
+  aksiPembelajaran: [
+    'Orang tua mendampingi sesi baca bersama 15 menit di rumah menggunakan jurnal baca, lalu komunitas literasi memandu lokakarya mendongeng dan bedah buku di kelas.',
+    'Tenaga kesehatan Puskesmas bersama guru IPAS/PJOK membimbing praktik isi piringku, audit kebersihan kantin oleh siswa, dan simulasi 6 langkah cuci tangan.',
+    'Murid melakukan observasi proses produksi di UMKM, mewawancarai pelaku usaha, lalu merancang prototipe produk lokal beserta poster pemasarannya secara berkelompok.',
+  ],
+  buktiDampak: [
+    'Sebelum: hanya 38% siswa menyelesaikan 1 buku/bulan. Sesudah: 86% siswa menulis minimal 3 ringkasan bacaan/bulan dan skor asesmen pemahaman bacaan meningkat 14 poin.',
+    'Sebelum: 60% jajanan siswa tanpa pengawasan gizi. Sesudah: 100% pengelola kantin lolos uji higienitas Puskesmas dan terbentuk 20 kader dokter kecil aktif.',
+    'Sebelum: siswa belum pernah menghasilkan karya berbasis potensi daerah. Sesudah: 18 kelompok menghasilkan produk prototipe, laporan refleksi, dan dipresentasikan pada panen karya.',
+  ],
+  keberlanjutanRkas: [
+    'Diintegrasikan ke RKT dan RKAS (BOS Reguler) untuk pengadaan buku pengayaan dan buku jurnal baca siswa serta diperkuat MoU 2 tahun ajaran.',
+    'Jadwal skrining semesteran dan pembinaan kantin sehat dicantumkan pada kalender akademik sekolah serta dituangkan dalam PKS bersama Puskesmas.',
+    'Dimasukkan sebagai kegiatan rutin Projek Pembelajaran Mendalam setiap semester genap dengan dukungan bahan praktik RKAS dan swadaya mentor UMKM.',
+  ],
+  tindakLanjutPengawas: [
+    'Jadwalkan sesi berbagi praktik baik kepala sekolah dan koordinator kemitraan ini ke forum KKG/MKKS gugus binaan bulan depan.',
+    'Pastikan lembar refleksi perubahan sikap dan karya murid diarsipkan pada modul Bukti & Dokumentasi sebagai dasar evaluasi RKT tahun berikutnya.',
+    'Dampingi sekolah menyusun draft PKS resmi pada menu Dokumen & MoU agar komitmen mitra tetap terjaga meski terjadi pergantian kepengurusan.',
+  ],
+} as const;
+

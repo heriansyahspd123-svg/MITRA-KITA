@@ -430,6 +430,47 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidThinkingMatrix(data, matrixId) {
+      return isVerifiedUser()
+        && data.keys().hasAll([
+          'ownerUid', 'id', 'namaSekolah', 'programId', 'judulMatriks', 'areaPm',
+          'kebutuhanNyata', 'asetMitra', 'aksiPembelajaran', 'buktiDampak',
+          'keberlanjutanRkas', 'skorKeterlibatan', 'skorDampakMurid', 'kuadran',
+          'tindakLanjutPengawas', 'tanggalRefleksi', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'id', 'namaSekolah', 'programId', 'judulMatriks', 'areaPm',
+          'kebutuhanNyata', 'asetMitra', 'aksiPembelajaran', 'buktiDampak',
+          'keberlanjutanRkas', 'skorKeterlibatan', 'skorDampakMurid', 'kuadran',
+          'tindakLanjutPengawas', 'tanggalRefleksi', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.ownerUid)
+        && data.id == matrixId
+        && isValidId(data.id)
+        && isBoundedString(data.namaSekolah, 1, 200)
+        && isValidOptionalId(data.programId)
+        && isBoundedString(data.judulMatriks, 1, 220)
+        && isValidPmArea(data.areaPm)
+        && isBoundedString(data.kebutuhanNyata, 1, 2000)
+        && isBoundedString(data.asetMitra, 1, 2000)
+        && isBoundedString(data.aksiPembelajaran, 1, 2000)
+        && isBoundedString(data.buktiDampak, 0, 2000)
+        && isBoundedString(data.keberlanjutanRkas, 0, 2000)
+        && data.skorKeterlibatan is number
+        && data.skorKeterlibatan >= 1
+        && data.skorKeterlibatan <= 4
+        && data.skorDampakMurid is number
+        && data.skorDampakMurid >= 1
+        && data.skorDampakMurid <= 4
+        && isBoundedString(data.kuadran, 1, 20)
+        && data.kuadran in ['TRANSFORMATIF', 'POTENSIAL', 'INSIDENTAL', 'ADMINISTRATIF']
+        && isBoundedString(data.tindakLanjutPengawas, 0, 2000)
+        && isBoundedString(data.tanggalRefleksi, 1, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules (PII-Isolated & Zero-Trust)
 
     match /users/{userId} {
@@ -729,6 +770,38 @@ service cloud.firestore {
         ]);
       allow delete: if isVerifiedUser()
         && isValidId(analysisId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    match /thinkingMatrices/{matrixId} {
+      allow get: if isVerifiedUser()
+        && isValidId(matrixId)
+        && existing().ownerUid == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(matrixId)
+        && isValidThinkingMatrix(incoming(), matrixId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().programId == '' || ownsProgram(incoming().programId));
+      allow update: if isValidThinkingMatrix(incoming(), matrixId)
+        && isVerifiedUser()
+        && isValidId(matrixId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (incoming().programId == '' || incoming().programId == existing().programId || ownsProgram(incoming().programId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'namaSekolah', 'programId', 'judulMatriks', 'areaPm',
+          'kebutuhanNyata', 'asetMitra', 'aksiPembelajaran', 'buktiDampak',
+          'keberlanjutanRkas', 'skorKeterlibatan', 'skorDampakMurid', 'kuadran',
+          'tindakLanjutPengawas', 'tanggalRefleksi', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(matrixId)
         && existing().ownerUid == request.auth.uid;
     }
   }

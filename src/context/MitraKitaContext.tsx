@@ -36,6 +36,7 @@ import {
   ActivityStatus,
   EvidenceItem,
   EvidenceType,
+  MatrixQuadrantId,
   MitraKitaDataset,
   MonitoringCategory,
   MonitoringEvaluation,
@@ -49,6 +50,7 @@ import {
   SchoolProfile,
   SupervisorNote,
   SupervisorSession,
+  ThinkingMatrixEntry,
   ToastMessage,
   UserRole,
 } from '../types/mitraKita';
@@ -184,6 +186,16 @@ interface MitraKitaContextValue {
     focusPrompt: string
   ) => Promise<string | null>;
   deleteAiAnalysis: (id: string) => void;
+
+  // Thinking Matrix (Matriks Berpikir Kemitraan Nyata) CRUD
+  addThinkingMatrix: (
+    data: Omit<ThinkingMatrixEntry, 'id' | 'createdAt' | 'updatedAt'>
+  ) => boolean;
+  updateThinkingMatrix: (
+    id: string,
+    data: Omit<ThinkingMatrixEntry, 'id' | 'createdAt' | 'updatedAt'>
+  ) => boolean;
+  deleteThinkingMatrix: (id: string) => void;
 
   // School Profile & Data Management
   updateSchoolProfile: (profile: SchoolProfile) => boolean;
@@ -831,6 +843,77 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
       )
     );
 
+    // Thinking Matrices (Matriks Berpikir Kemitraan Nyata)
+    unsubscribers.push(
+      onSnapshot(
+        query(
+          collection(db, 'thinkingMatrices'),
+          where('ownerUid', '==', uid)
+        ),
+        (snap) => {
+          const items: ThinkingMatrixEntry[] = snap.docs.map((docSnap) => {
+            const d = docSnap.data();
+            const skorKeterlibatan = Math.min(
+              4,
+              Math.max(1, Math.round(Number(d.skorKeterlibatan) || 2))
+            );
+            const skorDampakMurid = Math.min(
+              4,
+              Math.max(1, Math.round(Number(d.skorDampakMurid) || 2))
+            );
+            const validQuadrants: MatrixQuadrantId[] = [
+              'TRANSFORMATIF',
+              'POTENSIAL',
+              'INSIDENTAL',
+              'ADMINISTRATIF',
+            ];
+            const kuadran = validQuadrants.includes(
+              d.kuadran as MatrixQuadrantId
+            )
+              ? (d.kuadran as MatrixQuadrantId)
+              : skorKeterlibatan >= 3 && skorDampakMurid >= 3
+                ? 'TRANSFORMATIF'
+                : skorKeterlibatan >= 3
+                  ? 'POTENSIAL'
+                  : skorDampakMurid >= 3
+                    ? 'INSIDENTAL'
+                    : 'ADMINISTRATIF';
+            return {
+              id: String(d.id ?? docSnap.id),
+              namaSekolah: String(d.namaSekolah ?? ''),
+              programId: d.programId ? String(d.programId) : undefined,
+              judulMatriks: String(d.judulMatriks ?? ''),
+              areaPm: (d.areaPm ?? 'Kemitraan Pembelajaran') as PmLeadershipArea,
+              kebutuhanNyata: String(d.kebutuhanNyata ?? ''),
+              asetMitra: String(d.asetMitra ?? ''),
+              aksiPembelajaran: String(d.aksiPembelajaran ?? ''),
+              buktiDampak: String(d.buktiDampak ?? ''),
+              keberlanjutanRkas: String(d.keberlanjutanRkas ?? ''),
+              skorKeterlibatan,
+              skorDampakMurid,
+              kuadran,
+              tindakLanjutPengawas: String(d.tindakLanjutPengawas ?? ''),
+              tanggalRefleksi: String(d.tanggalRefleksi ?? ''),
+              createdAt: timestampToIso(d.createdAt),
+              updatedAt: timestampToIso(d.updatedAt),
+            };
+          });
+          setDataset((prev) => ({
+            ...prev,
+            thinkingMatrices: sortByCreatedDesc(items),
+          }));
+        },
+        (error) => {
+          reportFirestoreFailure(
+            error,
+            OperationType.LIST,
+            'thinkingMatrices',
+            'Gagal memuat Matriks Berpikir Kemitraan'
+          );
+        }
+      )
+    );
+
     return () => {
       unsubscribers.forEach((unsub) => unsub());
     };
@@ -1112,6 +1195,7 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
     dataset.evidences.forEach((x) => add(x.namaSekolah));
     dataset.evaluations.forEach((x) => add(x.namaSekolah));
     dataset.supervisorNotes.forEach((x) => add(x.namaSekolah));
+    dataset.thinkingMatrices.forEach((x) => add(x.namaSekolah));
     return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
   }, [dataset]);
 
@@ -2246,12 +2330,170 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
     [firebaseUser, notify, reportFirestoreFailure]
   );
 
+  // --- THINKING MATRICES (MATRIKS BERPIKIR KEMITRAAN NYATA) ---
+  const addThinkingMatrix = useCallback(
+    (data: Omit<ThinkingMatrixEntry, 'id' | 'createdAt' | 'updatedAt'>) => {
+      if (!firebaseUser) return false;
+      const uid = firebaseUser.uid;
+      const id = generateUid('mtx');
+      const path = `thinkingMatrices/${id}`;
+      const skorKeterlibatan = Math.min(
+        4,
+        Math.max(1, Math.round(Number(data.skorKeterlibatan) || 2))
+      );
+      const skorDampakMurid = Math.min(
+        4,
+        Math.max(1, Math.round(Number(data.skorDampakMurid) || 2))
+      );
+      const kuadran: MatrixQuadrantId =
+        skorKeterlibatan >= 3 && skorDampakMurid >= 3
+          ? 'TRANSFORMATIF'
+          : skorKeterlibatan >= 3
+            ? 'POTENSIAL'
+            : skorDampakMurid >= 3
+              ? 'INSIDENTAL'
+              : 'ADMINISTRATIF';
+      const normalizedProgramId = data.programId?.trim()
+        ? sanitizeId(data.programId, 'prg')
+        : '';
+
+      void (async () => {
+        try {
+          await setDoc(doc(db, 'thinkingMatrices', id), {
+            ownerUid: uid,
+            id,
+            namaSekolah: clampStr(data.namaSekolah, 200),
+            programId: normalizedProgramId,
+            judulMatriks: clampStr(data.judulMatriks, 220),
+            areaPm: data.areaPm,
+            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000),
+            asetMitra: clampStr(data.asetMitra, 2000),
+            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000),
+            buktiDampak: clampStr(data.buktiDampak, 2000),
+            keberlanjutanRkas: clampStr(data.keberlanjutanRkas, 2000),
+            skorKeterlibatan,
+            skorDampakMurid,
+            kuadran,
+            tindakLanjutPengawas: clampStr(data.tindakLanjutPengawas, 2000),
+            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          notify(
+            'success',
+            'Matriks Berpikir disimpan',
+            `Lembar "${data.judulMatriks}" tersimpan ke Cloud Firestore.`
+          );
+        } catch (error) {
+          reportFirestoreFailure(
+            error,
+            OperationType.CREATE,
+            path,
+            'Gagal menyimpan Matriks Berpikir Kemitraan'
+          );
+        }
+      })();
+      return true;
+    },
+    [firebaseUser, notify, reportFirestoreFailure]
+  );
+
+  const updateThinkingMatrix = useCallback(
+    (
+      id: string,
+      data: Omit<ThinkingMatrixEntry, 'id' | 'createdAt' | 'updatedAt'>
+    ) => {
+      if (!firebaseUser) return false;
+      const path = `thinkingMatrices/${id}`;
+      const skorKeterlibatan = Math.min(
+        4,
+        Math.max(1, Math.round(Number(data.skorKeterlibatan) || 2))
+      );
+      const skorDampakMurid = Math.min(
+        4,
+        Math.max(1, Math.round(Number(data.skorDampakMurid) || 2))
+      );
+      const kuadran: MatrixQuadrantId =
+        skorKeterlibatan >= 3 && skorDampakMurid >= 3
+          ? 'TRANSFORMATIF'
+          : skorKeterlibatan >= 3
+            ? 'POTENSIAL'
+            : skorDampakMurid >= 3
+              ? 'INSIDENTAL'
+              : 'ADMINISTRATIF';
+      const normalizedProgramId = data.programId?.trim()
+        ? sanitizeId(data.programId, 'prg')
+        : '';
+
+      void (async () => {
+        try {
+          await updateDoc(doc(db, 'thinkingMatrices', id), {
+            namaSekolah: clampStr(data.namaSekolah, 200),
+            programId: normalizedProgramId,
+            judulMatriks: clampStr(data.judulMatriks, 220),
+            areaPm: data.areaPm,
+            kebutuhanNyata: clampStr(data.kebutuhanNyata, 2000),
+            asetMitra: clampStr(data.asetMitra, 2000),
+            aksiPembelajaran: clampStr(data.aksiPembelajaran, 2000),
+            buktiDampak: clampStr(data.buktiDampak, 2000),
+            keberlanjutanRkas: clampStr(data.keberlanjutanRkas, 2000),
+            skorKeterlibatan,
+            skorDampakMurid,
+            kuadran,
+            tindakLanjutPengawas: clampStr(data.tindakLanjutPengawas, 2000),
+            tanggalRefleksi: clampStr(data.tanggalRefleksi, 30),
+            updatedAt: serverTimestamp(),
+          });
+          notify(
+            'success',
+            'Matriks Berpikir diperbarui',
+            `Perubahan pada "${data.judulMatriks}" berhasil disimpan.`
+          );
+        } catch (error) {
+          reportFirestoreFailure(
+            error,
+            OperationType.UPDATE,
+            path,
+            'Gagal memperbarui Matriks Berpikir Kemitraan'
+          );
+        }
+      })();
+      return true;
+    },
+    [firebaseUser, notify, reportFirestoreFailure]
+  );
+
+  const deleteThinkingMatrix = useCallback(
+    (id: string) => {
+      if (!firebaseUser) return;
+      const path = `thinkingMatrices/${id}`;
+      void (async () => {
+        try {
+          await deleteDoc(doc(db, 'thinkingMatrices', id));
+          notify('info', 'Lembar Matriks Berpikir dihapus');
+        } catch (error) {
+          reportFirestoreFailure(
+            error,
+            OperationType.DELETE,
+            path,
+            'Gagal menghapus Matriks Berpikir Kemitraan'
+          );
+        }
+      })();
+    },
+    [firebaseUser, notify, reportFirestoreFailure]
+  );
+
   const resetAllData = useCallback(async () => {
     if (!firebaseUser) return;
     const uid = firebaseUser.uid;
 
     try {
       const deleteTargets: Array<{ col: string; id: string }> = [
+        ...dataset.thinkingMatrices.map((m) => ({
+          col: 'thinkingMatrices',
+          id: m.id,
+        })),
         ...dataset.aiAnalyses.map((a) => ({ col: 'aiAnalyses', id: a.id })),
         ...dataset.supervisorNotes.map((n) => ({
           col: 'supervisorNotes',
@@ -3002,6 +3244,9 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteSupervisorNote,
       saveAiAnalysis,
       deleteAiAnalysis,
+      addThinkingMatrix,
+      updateThinkingMatrix,
+      deleteThinkingMatrix,
       updateSchoolProfile,
       resetAllData,
       importDatasetJson,
@@ -3050,6 +3295,9 @@ export const MitraKitaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteSupervisorNote,
       saveAiAnalysis,
       deleteAiAnalysis,
+      addThinkingMatrix,
+      updateThinkingMatrix,
+      deleteThinkingMatrix,
       updateSchoolProfile,
       resetAllData,
       importDatasetJson,

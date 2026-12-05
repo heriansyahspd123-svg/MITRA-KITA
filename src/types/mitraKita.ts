@@ -19,6 +19,7 @@ export type NavPageId =
   | 'dokumen'
   | 'dokumentasi'
   | 'monitoring'
+  | 'matriks'
   | 'analisis-ai'
   | 'laporan'
   | 'pengaturan';
@@ -236,6 +237,32 @@ export interface SchoolProfile {
   tahunAjaran: string;
 }
 
+export type MatrixQuadrantId =
+  | 'TRANSFORMATIF'
+  | 'POTENSIAL'
+  | 'INSIDENTAL'
+  | 'ADMINISTRATIF';
+
+export interface ThinkingMatrixEntry {
+  id: string;
+  namaSekolah: string;
+  programId?: string;
+  judulMatriks: string;
+  areaPm: PmLeadershipArea;
+  kebutuhanNyata: string;
+  asetMitra: string;
+  aksiPembelajaran: string;
+  buktiDampak: string;
+  keberlanjutanRkas: string;
+  skorKeterlibatan: number;
+  skorDampakMurid: number;
+  kuadran: MatrixQuadrantId;
+  tindakLanjutPengawas: string;
+  tanggalRefleksi: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MitraKitaDataset {
   partners: Partner[];
   programs: PartnershipProgram[];
@@ -244,6 +271,7 @@ export interface MitraKitaDataset {
   evaluations: MonitoringEvaluation[];
   supervisorNotes: SupervisorNote[];
   aiAnalyses: SavedAiAnalysis[];
+  thinkingMatrices: ThinkingMatrixEntry[];
   schoolProfile: SchoolProfile;
 }
 

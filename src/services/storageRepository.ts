@@ -32,6 +32,7 @@ export function createEmptyDataset(): MitraKitaDataset {
     evaluations: [],
     supervisorNotes: [],
     aiAnalyses: [],
+    thinkingMatrices: [],
   };
 }
 
@@ -98,6 +99,9 @@ export const localStorageRepository: StorageRepository = {
               .map((x) => ({ ...x, namaSekolah: x.namaSekolah ?? '' }))
           : [],
         aiAnalyses: Array.isArray(parsed.aiAnalyses) ? parsed.aiAnalyses : [],
+        thinkingMatrices: Array.isArray(parsed.thinkingMatrices)
+          ? parsed.thinkingMatrices
+          : [],
       };
 
       window.localStorage.setItem(STORAGE_KEYS.dataset, JSON.stringify(cleaned));

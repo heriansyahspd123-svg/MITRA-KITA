@@ -810,6 +810,121 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ThinkingMatrixEntry": {
+      "title": "ThinkingMatrixEntry",
+      "description": "Lembar kerja Matriks Berpikir Kemitraan Nyata 5 langkah dan pemetaan kuadran per sekolah/program.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaSekolah": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "programId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "judulMatriks": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220
+        },
+        "areaPm": {
+          "type": "string",
+          "enum": [
+            "Praktik Pedagogis",
+            "Lingkungan Belajar",
+            "Pemanfaatan Digital",
+            "Kemitraan Pembelajaran"
+          ]
+        },
+        "kebutuhanNyata": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "asetMitra": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "aksiPembelajaran": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "buktiDampak": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "keberlanjutanRkas": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "skorKeterlibatan": {
+          "type": "number"
+        },
+        "skorDampakMurid": {
+          "type": "number"
+        },
+        "kuadran": {
+          "type": "string",
+          "enum": [
+            "TRANSFORMATIF",
+            "POTENSIAL",
+            "INSIDENTAL",
+            "ADMINISTRATIF"
+          ]
+        },
+        "tindakLanjutPengawas": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tanggalRefleksi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "id",
+        "namaSekolah",
+        "programId",
+        "judulMatriks",
+        "areaPm",
+        "kebutuhanNyata",
+        "asetMitra",
+        "aksiPembelajaran",
+        "buktiDampak",
+        "keberlanjutanRkas",
+        "skorKeterlibatan",
+        "skorDampakMurid",
+        "kuadran",
+        "tindakLanjutPengawas",
+        "tanggalRefleksi",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -848,6 +963,10 @@
     "/aiAnalyses/{analysisId}": {
       "schema": { "$ref": "#/entities/AiAnalysisRecord" },
       "description": "Koleksi riwayat Analisis AI, rekomendasi kemitraan, dan analisis dampak milik Pengawas."
+    },
+    "/thinkingMatrices/{matrixId}": {
+      "schema": { "$ref": "#/entities/ThinkingMatrixEntry" },
+      "description": "Koleksi lembar kerja Matriks Berpikir Kemitraan Nyata milik masing-masing Pengawas."
     }
   }
 }
